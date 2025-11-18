@@ -28,10 +28,15 @@ services:
   oksydan.module.is_themecore.core.webp.related_image_file_finder:
     class: Oksydan\Module\IsThemeCore\Core\Webp\RelatedImageFileFinder
 
+  oksydan.module.is_themecore.core.image.image_generator:
+    class: Oksydan\Module\IsThemeCore\Core\Image\ImageGenerator
+    factory: ['Oksydan\Module\IsThemeCore\Core\Image\ImageGeneratorFactory', 'create']
+
   oksydan.module.is_themecore.core.webp.webp_generator:
     class: Oksydan\Module\IsThemeCore\Core\Webp\WebpGenerator
     arguments:
       - "@oksydan.module.is_themecore.core.webp.related_image_file_finder"
+      - "@oksydan.module.is_themecore.core.image.image_generator"
 
   Oksydan\Module\IsThemeCore\Core\Partytown\FilesInstallation:
     class: Oksydan\Module\IsThemeCore\Core\Partytown\FilesInstallation

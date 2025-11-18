@@ -18,6 +18,8 @@ final class WebpConfiguration implements DataConfigurationInterface
         'webp_quality',
         'webp_converter',
         'webp_sharpyuv',
+        'avif_enabled',
+        'avif_quality',
     ];
 
     /**
@@ -27,6 +29,8 @@ final class WebpConfiguration implements DataConfigurationInterface
     public const THEMECORE_WEBP_QUALITY = 'THEMECORE_WEBP_QUALITY';
     public const THEMECORE_WEBP_CONVERTER = 'THEMECORE_WEBP_CONVERTER';
     public const THEMECORE_WEBP_SHARPYUV = 'THEMECORE_WEBP_SHARPYUV';
+    public const THEMECORE_AVIF_ENABLED = 'THEMECORE_AVIF_ENABLED';
+    public const THEMECORE_AVIF_QUALITY = 'THEMECORE_AVIF_QUALITY';
 
     /**
      * @var array<string, string>
@@ -36,6 +40,8 @@ final class WebpConfiguration implements DataConfigurationInterface
         'webp_quality' => self::THEMECORE_WEBP_QUALITY,
         'webp_converter' => self::THEMECORE_WEBP_CONVERTER,
         'webp_sharpyuv' => self::THEMECORE_WEBP_SHARPYUV,
+        'avif_enabled' => self::THEMECORE_AVIF_ENABLED,
+        'avif_quality' => self::THEMECORE_AVIF_QUALITY,
     ];
 
     /**
@@ -126,6 +132,8 @@ final class WebpConfiguration implements DataConfigurationInterface
             ->setAllowedTypes('webp_enabled', 'bool')
             ->setAllowedTypes('webp_quality', 'string')
             ->setAllowedTypes('webp_converter', 'string')
-            ->setAllowedTypes('webp_sharpyuv', 'bool');
+            ->setAllowedTypes('webp_sharpyuv', 'bool')
+            ->setAllowedTypes('avif_enabled', 'bool')
+            ->setAllowedTypes('avif_quality', 'string');
     }
 }

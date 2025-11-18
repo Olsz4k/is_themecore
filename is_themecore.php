@@ -31,6 +31,8 @@ class Is_themecore extends Module
         WebpConfiguration::THEMECORE_WEBP_QUALITY => 90,
         WebpConfiguration::THEMECORE_WEBP_CONVERTER => null,
         WebpConfiguration::THEMECORE_WEBP_SHARPYUV => false,
+        WebpConfiguration::THEMECORE_AVIF_ENABLED => false,
+        WebpConfiguration::THEMECORE_AVIF_QUALITY => 85,
     ];
 
     /**
@@ -59,9 +61,9 @@ class Is_themecore extends Module
     {
         $this->name = 'is_themecore';
         $this->tab = 'others';
-        $this->version = '4.1.3';
+        $this->version = '5.0.0';
         $this->author = 'Igor Stępień';
-        $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
+        $this->ps_versions_compliancy = ['min' => '9.0.0', 'max' => _PS_VERSION_];
 
         $this->bootstrap = true;
 

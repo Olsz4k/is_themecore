@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oksydan\Module\IsThemeCore\Core\Webp;
 
 class WebpPictureGenerator
@@ -7,11 +9,15 @@ class WebpPictureGenerator
     private $allowedExtensions = ['png', 'jpg', 'jpeg'];
     protected $content = '';
     private $doc;
+    private $avifEnabled = false;
+    private $webpEnabled = true;
 
-    public function __construct($content)
+    public function __construct($content, bool $webpEnabled = true, bool $avifEnabled = false)
     {
         $this->content = $content;
         $this->doc = new \DOMDocument();
+        $this->webpEnabled = $webpEnabled;
+        $this->avifEnabled = $avifEnabled;
     }
 
     public function loadContent()
@@ -71,34 +77,64 @@ class WebpPictureGenerator
         $image->parentNode->replaceChild($pict_clone, $image);
         $pict_clone->appendChild($image);
 
-        $source = $this->doc->createElement('source');
-        $source->setAttribute('type', 'image/webp');
-        $sourceWebp = '';
-
         $lastKey = array_key_last($imageSrcArray);
 
-        foreach ($imageSrcArray as $key => $imageSrc) {
-            $ext = explode('?', $imageSrc['ext']);
-            $ext = $ext[0] ?? null;
+        // Generate AVIF source (if enabled, should be first for better browser support)
+        if ($this->avifEnabled) {
+            $sourceAvif = '';
+            foreach ($imageSrcArray as $key => $imageSrc) {
+                $ext = explode('?', $imageSrc['ext']);
+                $ext = $ext[0] ?? null;
 
-            if (!in_array($ext, $this->allowedExtensions)) {
-                continue;
+                if (!in_array($ext, $this->allowedExtensions)) {
+                    continue;
+                }
+
+                $newAvifSrc = str_replace('.' . $imageSrc['ext'], '.avif', $imageSrc['file']);
+                $sourceAvif .= $newAvifSrc . ($imageSrc['media'] ? ' ' . $imageSrc['media'] : '');
+
+                if ($key != $lastKey) {
+                    $sourceAvif .= ', ';
+                }
             }
 
-            $newWebpSrc = str_replace('.' . $imageSrc['ext'], '.webp', $imageSrc['file']);
-
-            $sourceWebp .= $newWebpSrc . ($imageSrc['media'] ? ' ' . $imageSrc['media'] : '');
-
-            if ($key != $lastKey) {
-                $sourceWebp .= ', ';
+            if ($sourceAvif) {
+                $source = $this->doc->createElement('source');
+                $source->setAttribute('type', 'image/avif');
+                $source->setAttribute($lazyLoad ? 'data-srcset' : 'srcset', $sourceAvif);
+                $src_clone = $source->cloneNode();
+                $image->parentNode->replaceChild($src_clone, $image);
+                $src_clone->appendChild($image);
             }
         }
 
-        if ($sourceWebp) {
-            $source->setAttribute($lazyLoad ? 'data-srcset' : 'srcset', $sourceWebp);
-            $src_clone = $source->cloneNode();
-            $image->parentNode->replaceChild($src_clone, $image);
-            $src_clone->appendChild($image);
+        // Generate WebP source (if enabled)
+        if ($this->webpEnabled) {
+            $sourceWebp = '';
+            foreach ($imageSrcArray as $key => $imageSrc) {
+                $ext = explode('?', $imageSrc['ext']);
+                $ext = $ext[0] ?? null;
+
+                if (!in_array($ext, $this->allowedExtensions)) {
+                    continue;
+                }
+
+                $newWebpSrc = str_replace('.' . $imageSrc['ext'], '.webp', $imageSrc['file']);
+                $sourceWebp .= $newWebpSrc . ($imageSrc['media'] ? ' ' . $imageSrc['media'] : '');
+
+                if ($key != $lastKey) {
+                    $sourceWebp .= ', ';
+                }
+            }
+
+            if ($sourceWebp) {
+                $source = $this->doc->createElement('source');
+                $source->setAttribute('type', 'image/webp');
+                $source->setAttribute($lazyLoad ? 'data-srcset' : 'srcset', $sourceWebp);
+                $src_clone = $source->cloneNode();
+                $image->parentNode->replaceChild($src_clone, $image);
+                $src_clone->appendChild($image);
+            }
         }
     }
 

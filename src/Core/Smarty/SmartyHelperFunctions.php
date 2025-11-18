@@ -3,10 +3,20 @@
 namespace Oksydan\Module\IsThemeCore\Core\Smarty;
 
 use Oksydan\Module\IsThemeCore\Core\Webp\WebpPictureGenerator;
+use Oksydan\Module\IsThemeCore\Core\Image\ImageGeneratorFactory;
 use Oksydan\Module\IsThemeCore\Form\Settings\WebpConfiguration;
 
 class SmartyHelperFunctions
 {
+    private static $imageGenerator = null;
+
+    private static function getImageGenerator()
+    {
+        if (self::$imageGenerator === null) {
+            self::$imageGenerator = ImageGeneratorFactory::create();
+        }
+        return self::$imageGenerator;
+    }
     public static function generateImagesSources($params)
     {
         $image = $params['image'];
@@ -98,9 +108,10 @@ class SmartyHelperFunctions
     public static function imagesBlock($params, $content, $smarty)
     {
         $webpEnabled = isset($params['webpEnabled']) ? $params['webpEnabled'] : \Configuration::get(WebpConfiguration::THEMECORE_WEBP_ENABLED);
+        $avifEnabled = isset($params['avifEnabled']) ? $params['avifEnabled'] : \Configuration::get(WebpConfiguration::THEMECORE_AVIF_ENABLED);
 
-        if ($webpEnabled && !empty($content)) {
-            $pictureGenerator = new WebpPictureGenerator($content);
+        if (($webpEnabled || $avifEnabled) && !empty($content)) {
+            $pictureGenerator = new WebpPictureGenerator($content, $webpEnabled, $avifEnabled);
 
             $pictureGenerator
                 ->loadContent()
@@ -176,9 +187,10 @@ class SmartyHelperFunctions
         $content = str_replace('<meta http-equiv="Content-Type" content="charset=utf-8">', '', $content);
 
         $webpEnabled = isset($params['webpEnabled']) ? $params['webpEnabled'] : \Configuration::get(WebpConfiguration::THEMECORE_WEBP_ENABLED);
+        $avifEnabled = isset($params['avifEnabled']) ? $params['avifEnabled'] : \Configuration::get(WebpConfiguration::THEMECORE_AVIF_ENABLED);
 
-        if ($webpEnabled && !empty($content)) {
-            $pictureGenerator = new WebpPictureGenerator($content);
+        if (($webpEnabled || $avifEnabled) && !empty($content)) {
+            $pictureGenerator = new WebpPictureGenerator($content, $webpEnabled, $avifEnabled);
 
             $pictureGenerator
                 ->loadContent()
@@ -188,5 +200,74 @@ class SmartyHelperFunctions
         }
 
         return $content;
+    }
+
+    /**
+     * Generate thumbnail from source image
+     * Usage: {generateThumb src=$imagePath w=400 h=300 format='webp'}
+     *
+     * @param array $params Parameters: src (required), w (width), h (height), format (optional)
+     * @return string Generated thumbnail URL
+     */
+    public static function generateThumb($params)
+    {
+        if (!isset($params['src'])) {
+            return '';
+        }
+
+        $src = $params['src'];
+        $width = isset($params['w']) ? (int) $params['w'] : null;
+        $height = isset($params['h']) ? (int) $params['h'] : null;
+        $format = isset($params['format']) ? $params['format'] : null;
+        $quality = isset($params['quality']) ? (int) $params['quality'] : 90;
+
+        // Parse URL to get the file path
+        $context = \Context::getContext();
+        $baseUrl = $context->shop->getBaseURL(true);
+
+        // Remove base URL to get relative path
+        $relativePath = str_replace($baseUrl, '', $src);
+        $relativePath = ltrim($relativePath, '/');
+
+        // Get absolute path
+        $sourcePath = _PS_ROOT_DIR_ . '/' . $relativePath;
+
+        if (!file_exists($sourcePath)) {
+            return $src; // Return original if source doesn't exist
+        }
+
+        $imageGenerator = self::getImageGenerator();
+
+        // Generate destination filename
+        $destinationFilename = $imageGenerator->generateThumbnailFilename(
+            $sourcePath,
+            $width,
+            $height,
+            $format
+        );
+
+        // Check if thumbnail already exists
+        if (file_exists($destinationFilename)) {
+            // Return URL to existing thumbnail
+            $relativeDestPath = str_replace(_PS_ROOT_DIR_ . '/', '', $destinationFilename);
+            return $baseUrl . $relativeDestPath;
+        }
+
+        // Generate thumbnail
+        $success = $imageGenerator->generateThumbnail(
+            $sourcePath,
+            $destinationFilename,
+            $width,
+            $height,
+            $quality,
+            $format
+        );
+
+        if ($success) {
+            $relativeDestPath = str_replace(_PS_ROOT_DIR_ . '/', '', $destinationFilename);
+            return $baseUrl . $relativeDestPath;
+        }
+
+        return $src; // Return original on failure
     }
 }
